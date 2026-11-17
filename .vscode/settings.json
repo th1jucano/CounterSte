@@ -1,0 +1,9 @@
+{
+    "code-runner.executorMap": {
+        "cpp": "& 'C:\\Users\\thiag\\.platformio\\penv\\Scripts\\platformio.exe' run --project-dir \"$workspaceRoot\"",
+        "c": "& 'C:\\Users\\thiag\\.platformio\\penv\\Scripts\\platformio.exe' run --project-dir \"$workspaceRoot\""
+    },
+    "code-runner.runInTerminal": true,
+    "code-runner.ignoreSelection": true,
+    "code-runner.saveAllFilesBeforeRun": true
+}
