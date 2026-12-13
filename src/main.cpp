@@ -52,7 +52,13 @@ void loop() {
       display.clear();
     }
   }else{
-    display.showNumberDecEx(minutos * 100 + segundos, 0x40, true);
+    int doisPontos = 0x40;
+
+    if (rodando && tempoDecorrido % 1000 >= 500) {
+      doisPontos = 0;
+    }
+
+    display.showNumberDecEx(minutos * 100 + segundos, doisPontos, true);
   }
   int estadoAtualStartStop = digitalRead(botaoStartStop);
 
