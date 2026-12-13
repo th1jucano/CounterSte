@@ -7,8 +7,12 @@ const int botaoStartStop = 25;
 const int botaoSetReset = 26;
 bool rodando = false;
 int estadoAnteriorStartStop = HIGH;
+int estadoAnteriorSetReset = HIGH;
 unsigned long tempoDecorrido = 0;
 unsigned long instanteAnterior = 0;
+unsigned long inicioPressao26 = 0;
+bool ajustandoMinutos = false;
+unsigned int minutosDefinidos = 0;
 
 void setup() {
 
@@ -28,15 +32,66 @@ void loop() {
   instanteAnterior = instanteAtual;
 
   unsigned long segundosTotais = tempoDecorrido / 1000;
+  unsigned long duracaoTotal = minutosDefinidos * 60;
+  unsigned long segundosRestantes = 0;
+  if (segundosTotais < duracaoTotal){
+    segundosRestantes = duracaoTotal - segundosTotais;
+  }
+  if (minutosDefinidos > 0){
+    segundosTotais = segundosRestantes;
+    if (segundosRestantes == 0){
+      rodando = false;
+    }
+  }
   unsigned long minutos = segundosTotais / 60;
   unsigned long segundos = segundosTotais % 60;
-  display.showNumberDecEx(minutos * 100 + segundos, 0x40, true);
+  if (ajustandoMinutos){
+    if (instanteAtual % 1000 < 500){
+      display.showNumberDecEx(minutosDefinidos * 100, 0x40, true);
+    }else{
+      display.clear();
+    }
+  }else{
+    display.showNumberDecEx(minutos * 100 + segundos, 0x40, true);
+  }
   int estadoAtualStartStop = digitalRead(botaoStartStop);
 
   if (estadoAnteriorStartStop == HIGH  && estadoAtualStartStop == LOW) {
-    rodando = !rodando;
+    if (ajustandoMinutos){
+      ajustandoMinutos = false;
+      tempoDecorrido = 0;
+      rodando = true;
+    }else{
+      rodando= !rodando;
+    }
   }
   estadoAnteriorStartStop = estadoAtualStartStop;
+
+  int estadoAtualSetReset = digitalRead(botaoSetReset);
+
+  if (estadoAnteriorSetReset == HIGH && estadoAtualSetReset == LOW){
+    inicioPressao26 = instanteAtual;
+  }
+
+  if (!rodando && !ajustandoMinutos && estadoAtualSetReset == LOW){
+    if (instanteAtual - inicioPressao26 >= 2000){
+      ajustandoMinutos = true;
+    }
+  }
+
+  if (estadoAnteriorSetReset == LOW && estadoAtualSetReset == HIGH){
+    unsigned long duracao = instanteAtual - inicioPressao26;
+    if (duracao < 2000) {
+      if (ajustandoMinutos){
+        minutosDefinidos++;
+      }else{
+        tempoDecorrido = 0;
+        minutosDefinidos = 0;
+      }
+    }
+  }
+
+  estadoAnteriorSetReset = estadoAtualSetReset;
   // Serial.println(rodando);
   // Serial.println(instanteAtual);
   // Serial.println(tempoDecorrido);
