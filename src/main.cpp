@@ -25,8 +25,7 @@ void setup() {
 
 }
 
-void loop() {
-  unsigned long instanteAtual = millis();
+unsigned long atualizarTempo(unsigned long instanteAtual) {
   if (rodando) { 
     tempoDecorrido += instanteAtual - instanteAnterior;
   }
@@ -44,6 +43,10 @@ void loop() {
       rodando = false;
     }
   }
+  return segundosTotais;
+}
+
+void atualizarVisor(unsigned long instanteAtual, unsigned long segundosTotais) {
   unsigned long minutos = segundosTotais / 60;
   unsigned long segundos = segundosTotais % 60;
   if (ajustandoMinutos){
@@ -61,6 +64,9 @@ void loop() {
 
     display.showNumberDecEx(minutos * 100 + segundos, doisPontos, true);
   }
+}
+
+void lerBotaoStartStop() {
   int estadoAtualStartStop = digitalRead(botaoStartStop);
 
   if (estadoAnteriorStartStop == HIGH  && estadoAtualStartStop == LOW) {
@@ -73,7 +79,9 @@ void loop() {
     }
   }
   estadoAnteriorStartStop = estadoAtualStartStop;
+}
 
+void lerBotaoAjusteReset(unsigned long instanteAtual) {
   int estadoAtualSetReset = digitalRead(botaoSetReset);
 
   if (estadoAnteriorSetReset == HIGH && estadoAtualSetReset == LOW){
@@ -104,6 +112,15 @@ void loop() {
   }
 
   estadoAnteriorSetReset = estadoAtualSetReset;
+}
+
+void loop() {
+  unsigned long instanteAtual = millis();
+  unsigned long segundosTotais = atualizarTempo(instanteAtual);
+  atualizarVisor(instanteAtual, segundosTotais);
+  lerBotaoStartStop();
+  lerBotaoAjusteReset(instanteAtual);
+
   // Serial.println(rodando);
   // Serial.println(instanteAtual);
   // Serial.println(tempoDecorrido);
