@@ -27,6 +27,7 @@ void setup() {
   display.setBrightness(7);
   display.showNumberDec(573);
   delay(2000);
+  // The internal pull-ups keep both inputs HIGH until a button is pressed.
   pinMode(botaoStartStop, INPUT_PULLUP);
   pinMode(botaoSetReset, INPUT_PULLUP);
   pinMode(pinnoBuzzer, OUTPUT);
@@ -43,11 +44,13 @@ void noBip(){
 }
 
 unsigned long atualizarTempo(unsigned long instanteAtual) {
+  // Track each loop interval so time spent paused is excluded when the timer resumes.
   if (rodando) { 
     tempoDecorrido += instanteAtual - instanteAnterior;
   }
   instanteAnterior = instanteAtual;
 
+  // With no preset, show elapsed time. With a preset, count down to zero.
   unsigned long segundosTotais = tempoDecorrido / 1000;
   unsigned long duracaoTotal = minutosDefinidos * 60;
   unsigned long segundosRestantes = 0;
@@ -57,6 +60,7 @@ unsigned long atualizarTempo(unsigned long instanteAtual) {
   if (minutosDefinidos > 0){
     segundosTotais = segundosRestantes;
     if (rodando && segundosRestantes == 0){
+      // Play the first beep immediately. The main loop schedules the rest of the group.
       rodando = false;
       alarmeAtivo = true;
       bip();
@@ -71,12 +75,14 @@ void atualizarVisor(unsigned long instanteAtual, unsigned long segundosTotais) {
   unsigned long minutos = segundosTotais / 60;
   unsigned long segundos = segundosTotais % 60;
   if (ajustandoMinutos){
+    // Blink the whole display while the user selects the countdown duration.
     if (instanteAtual % 1000 < 500){
       display.showNumberDecEx(minutosDefinidos * 100, 0x40, true);
     }else{
       display.clear();
     }
   }else{
+    // In the MM:SS display, 0x40 lights the colon. Blink it while the timer runs.
     int doisPontos = 0x40;
 
     if (rodando && tempoDecorrido % 1000 >= 500) {
@@ -91,12 +97,14 @@ void lerBotaoStartStop() {
   int estadoAtualStartStop = digitalRead(botaoStartStop);
 
   if (estadoAnteriorStartStop == HIGH  && estadoAtualStartStop == LOW) {
+    // A press during the alarm silences it and leaves the timer stopped.
     if (alarmeAtivo){
       noBip();
       estadoAnteriorStartStop = estadoAtualStartStop;
       return;
     }
     bip();
+    // Start a fresh countdown after setting the minutes. Otherwise toggle run/pause.
     if (ajustandoMinutos){
       ajustandoMinutos = false;
       tempoDecorrido = 0;
@@ -120,17 +128,20 @@ void lerBotaoAjusteReset(unsigned long instanteAtual) {
     inicioPressao26 = instanteAtual;
   }
 
+  // Hold Set/Reset for two seconds while stopped to enter minute selection.
   if (!rodando && !ajustandoMinutos && estadoAtualSetReset == LOW){
     if (instanteAtual - inicioPressao26 >= 2000){
       ajustandoMinutos = true;
       ultimoIncremento = instanteAtual;
     }
   }
+  // During a long press, add one minute every half second.
   if (ajustandoMinutos && estadoAtualSetReset == LOW && (instanteAtual - inicioPressao26 >= 2000) && (instanteAtual - ultimoIncremento >= 500)) {
     minutosDefinidos++;
     ultimoIncremento = instanteAtual;
   }
 
+  // On release, a short press adds one minute in setup or clears the timer in normal use.
   if (estadoAnteriorSetReset == LOW && estadoAtualSetReset == HIGH){
     unsigned long duracao = instanteAtual - inicioPressao26;
     if (duracao < 2000) {
@@ -152,6 +163,7 @@ void loop() {
   atualizarVisor(instanteAtual, segundosTotais);
   lerBotaoStartStop();
   lerBotaoAjusteReset(instanteAtual);
+  // Measure from the start of each beep. After the third beep, wait longer before repeating.
   unsigned long intervaloBipMs = (bipsOnGroup == 3)? 1000 : 150;
   if (alarmeAtivo && instanteAtual - instanteUltimoBip>= intervaloBipMs){
     bip();
