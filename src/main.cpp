@@ -5,6 +5,9 @@ TM1637Display display(18,19);
 
 const int botaoStartStop = 25;
 const int botaoSetReset = 26;
+const int pinnoBuzzer = 27;
+constexpr unsigned int frequenciaBipHz = 3000;
+constexpr unsigned long duracaoBipMs = 100;
 bool rodando = false;
 int estadoAnteriorStartStop = HIGH;
 int estadoAnteriorSetReset = HIGH;
@@ -14,15 +17,29 @@ unsigned long inicioPressao26 = 0;
 unsigned long ultimoIncremento = 0;
 bool ajustandoMinutos = false;
 unsigned int minutosDefinidos = 0;
+bool alarmeAtivo = false;
+unsigned long instanteUltimoBip = 0;
+unsigned int bipsOnGroup = 0;
 
 void setup() {
 
   Serial.begin(115200);
   display.setBrightness(7);
-  display.showNumberDec(1234);
+  display.showNumberDec(573);
+  delay(2000);
   pinMode(botaoStartStop, INPUT_PULLUP);
   pinMode(botaoSetReset, INPUT_PULLUP);
+  pinMode(pinnoBuzzer, OUTPUT);
 
+}
+
+void bip(){
+  tone(pinnoBuzzer, frequenciaBipHz, duracaoBipMs);
+}
+
+void noBip(){
+  alarmeAtivo = false;
+  noTone(pinnoBuzzer);
 }
 
 unsigned long atualizarTempo(unsigned long instanteAtual) {
@@ -39,8 +56,12 @@ unsigned long atualizarTempo(unsigned long instanteAtual) {
   }
   if (minutosDefinidos > 0){
     segundosTotais = segundosRestantes;
-    if (segundosRestantes == 0){
+    if (rodando && segundosRestantes == 0){
       rodando = false;
+      alarmeAtivo = true;
+      bip();
+      bipsOnGroup = 1;
+      instanteUltimoBip = instanteAtual;
     }
   }
   return segundosTotais;
@@ -70,6 +91,12 @@ void lerBotaoStartStop() {
   int estadoAtualStartStop = digitalRead(botaoStartStop);
 
   if (estadoAnteriorStartStop == HIGH  && estadoAtualStartStop == LOW) {
+    if (alarmeAtivo){
+      noBip();
+      estadoAnteriorStartStop = estadoAtualStartStop;
+      return;
+    }
+    bip();
     if (ajustandoMinutos){
       ajustandoMinutos = false;
       tempoDecorrido = 0;
@@ -85,6 +112,11 @@ void lerBotaoAjusteReset(unsigned long instanteAtual) {
   int estadoAtualSetReset = digitalRead(botaoSetReset);
 
   if (estadoAnteriorSetReset == HIGH && estadoAtualSetReset == LOW){
+    if (alarmeAtivo){
+      noBip();
+    }else{
+      bip();
+    }
     inicioPressao26 = instanteAtual;
   }
 
@@ -120,11 +152,17 @@ void loop() {
   atualizarVisor(instanteAtual, segundosTotais);
   lerBotaoStartStop();
   lerBotaoAjusteReset(instanteAtual);
+  unsigned long intervaloBipMs = (bipsOnGroup == 3)? 1000 : 150;
+  if (alarmeAtivo && instanteAtual - instanteUltimoBip>= intervaloBipMs){
+    bip();
+    bipsOnGroup = (bipsOnGroup == 3)? 1: bipsOnGroup + 1;
+    instanteUltimoBip = instanteAtual;
+  }
 
-  // Serial.println(rodando);
-  // Serial.println(instanteAtual);
-  // Serial.println(tempoDecorrido);
-  // Serial.println(instanteAnterior);
+  Serial.println(rodando);
+  Serial.println(instanteAtual);
+  Serial.println(tempoDecorrido);
+  Serial.println(instanteAnterior);
 
 }
  
