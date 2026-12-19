@@ -11,6 +11,7 @@ int estadoAnteriorSetReset = HIGH;
 unsigned long tempoDecorrido = 0;
 unsigned long instanteAnterior = 0;
 unsigned long inicioPressao26 = 0;
+unsigned long ultimoIncremento = 0;
 bool ajustandoMinutos = false;
 unsigned int minutosDefinidos = 0;
 
@@ -82,7 +83,12 @@ void loop() {
   if (!rodando && !ajustandoMinutos && estadoAtualSetReset == LOW){
     if (instanteAtual - inicioPressao26 >= 2000){
       ajustandoMinutos = true;
+      ultimoIncremento = instanteAtual;
     }
+  }
+  if (ajustandoMinutos && estadoAtualSetReset == LOW && (instanteAtual - inicioPressao26 >= 2000) && (instanteAtual - ultimoIncremento >= 500)) {
+    minutosDefinidos++;
+    ultimoIncremento = instanteAtual;
   }
 
   if (estadoAnteriorSetReset == LOW && estadoAtualSetReset == HIGH){
