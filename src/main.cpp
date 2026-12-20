@@ -100,6 +100,8 @@ void lerBotaoStartStop() {
     // A press during the alarm silences it and leaves the timer stopped.
     if (alarmeAtivo){
       noBip();
+      tempoDecorrido = 0;
+      minutosDefinidos = 0;
       estadoAnteriorStartStop = estadoAtualStartStop;
       return;
     }
