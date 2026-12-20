@@ -21,12 +21,29 @@ bool alarmeAtivo = false;
 unsigned long instanteUltimoBip = 0;
 unsigned int bipsOnGroup = 0;
 
+void mostrarNomeInicial() {
+  // On a seven-segment display, Stefan reads most clearly as "StEFAn".
+  const uint8_t letraS = SEG_A | SEG_F | SEG_G | SEG_C | SEG_D;
+  const uint8_t letraT = SEG_F | SEG_G | SEG_E | SEG_D;
+  const uint8_t letraE = SEG_A | SEG_F | SEG_G | SEG_E | SEG_D;
+  const uint8_t letraF = SEG_A | SEG_F | SEG_G | SEG_E;
+  const uint8_t letraA = SEG_A | SEG_B | SEG_C | SEG_E | SEG_F | SEG_G;
+  const uint8_t letraN = SEG_E | SEG_G | SEG_C;
+
+  // Blank digits let the name enter from the right and leave on the left.
+  const uint8_t nome[] = {0, 0, 0, letraS, letraT, letraE, letraF, letraA, letraN, 0, 0, 0};
+  const uint8_t larguraVisor = 4;
+  for (size_t inicio = 0; inicio + larguraVisor <= sizeof(nome); ++inicio) {
+    display.setSegments(&nome[inicio], larguraVisor);
+    delay(300);
+  }
+}
+
 void setup() {
 
   Serial.begin(115200);
   display.setBrightness(7);
-  display.showNumberDec(573);
-  delay(2000);
+  mostrarNomeInicial();
   // The internal pull-ups keep both inputs HIGH until a button is pressed.
   pinMode(botaoStartStop, INPUT_PULLUP);
   pinMode(botaoSetReset, INPUT_PULLUP);
